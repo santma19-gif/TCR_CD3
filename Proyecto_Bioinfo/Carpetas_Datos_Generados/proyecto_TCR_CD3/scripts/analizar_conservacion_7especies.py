@@ -9,7 +9,7 @@ import re
 # CONFIGURACIÓN
 # ============================================================
 
-BASE = Path.home() / "proyecto_TCR_CD3"
+BASE = Path(__file__).resolve().parent.parent
 
 archivo_variantes = BASE / "datos/VUS_missense_posiciones_GRCh38_CD3.txt"
 
