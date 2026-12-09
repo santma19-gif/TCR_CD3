@@ -65,8 +65,28 @@ FASTQ (Nanopore) → calidad → mapeo a GRCh38 → llamado de variantes → VCF
 VCF → anotación (proteína, región, ITAM, ClinVar) → prioridad → reporte
 ```
 
+**Validación cruzada con Bioinformática** (calculado por separado en cada parte)
+
+| Análisis | Coincidencia |
+|---|---|
+| BLOSUM62 (234 VUS missense) | 234 de 234 |
+| Grantham | 200 iguales y 34 con ±1 (tabla publicada contra fórmula) |
+| *Splicing* con los exones MANE (568 de ClinVar) | 501 de 568 (el resto, por la ventana más ancha de Bioinformática) |
+| Conservación en mamíferos | 113 de 113 |
+
+**Limitaciones**
+
+- La entrada es un VCF. El pipeline de Nanopore ya corrió de punta a punta, pero con una muestra que no cubre CD3 (ejemplo *Corrida Nanopore real* en el reporte); falta repetirlo con HG002 y GRCh38 completo.
+- Los filtros de calidad y de cobertura son provisionales: no están validados para Nanopore.
+- Solo hay 3 missense patogénicas en los 4 genes; el Random Forest se entrenó con otros genes y no conoce la función del ITAM.
+- ACMG parcial: faltan las evidencias funcionales y familiares (PS3, PP1, PM3).
+- Los grupos de gnomAD son de ancestría genética, no nacionalidades; solo aplica a enfermedades recesivas monogénicas.
+- La opción de VEP envía coordenadas a Ensembl: solo con datos simulados o públicos.
+
+Detalle en el README y en `documentos/pipeline_nanopore.md`.
+
 Proyecto de *Fundamentos de Programación para Ciencias Biológicas*.
-Santiago Matta Muñoz y María José Oquendo Chavarría.
+Santiago Matta Muñoz (Programación), María José Oquendo Chavarría e Isabella Zarama (Bioinformática).
 
 **Tema claro u oscuro:** menú ⋮ (arriba a la derecha) → *Light*, *Dark* o *System* (el del computador).
 """

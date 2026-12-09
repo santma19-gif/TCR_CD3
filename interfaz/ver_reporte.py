@@ -20,11 +20,25 @@ import reporte  # noqa: E402
 
 import ficha_visual  # noqa: E402  (después de reporte: usa la misma carpeta analisis/)
 
-# Pacientes simulados (datos/ejemplos/)
+# Ejemplos (datos/ejemplos/): 3 pacientes simulados y la corrida real de Bioinformática
 EJEMPLOS = {
     "Paciente de prueba (variantes de ClinVar)": Path("datos/ejemplos/paciente_prueba.vcf"),
     "Variantes nuevas (no están en ClinVar: usar VEP)": Path("datos/ejemplos/paciente_variantes_nuevas.vcf"),
     "Con fase de lecturas largas (cis / trans)": Path("datos/ejemplos/paciente_fase.vcf"),
+    "Corrida Nanopore real de Bioinformática (muestra sin CD3)":
+        Path("datos/ejemplos/nanopore_bioinformatica_sin_CD3.vcf"),
+}
+# Aviso que acompaña a un ejemplo (se muestra antes del reporte)
+AVISOS_EJEMPLOS = {
+    "nanopore_bioinformatica_sin_CD3.vcf": (
+        "**Datos reales, pero sin significado biológico.** Es el VCF que produjo el pipeline de "
+        "Bioinformática (NanoPlot → minimap2 → Clair3 2.0.6 → bcftools, 6 de diciembre) con lecturas "
+        "de una demostración de Oxford Nanopore que **no cubre los genes CD3**. Como se mapeó contra "
+        "una referencia de solo los 4 genes, minimap2 forzó ahí lecturas de otras partes del genoma: "
+        "4–6 variantes por kb (lo normal es ~1), 53 % homocigotas y ninguna de las que caen en los "
+        "genes está en gnomAD. Sirve para ver que el flujo FASTQ → VCF → reporte funciona y que el "
+        "control de calidad frena las variantes dudosas. Detalle en `documentos/pipeline_nanopore.md`."
+    ),
 }
 # Cobertura simulada de los ejemplos (analisis/cobertura.py simular): salida de mosdepth
 COBERTURA_EJEMPLOS = {
@@ -235,8 +249,10 @@ def mostrar():
     if archivo is not None:
         nombre, contenido = archivo.name, archivo.getvalue()
     else:
-        ejemplo = st.selectbox("…o usa un paciente simulado", list(EJEMPLOS), key="reporte_ejemplo")
+        ejemplo = st.selectbox("…o usa un ejemplo", list(EJEMPLOS), key="reporte_ejemplo")
         nombre, contenido = EJEMPLOS[ejemplo].name, EJEMPLOS[ejemplo].read_bytes()
+        if nombre in AVISOS_EJEMPLOS:
+            st.warning(AVISOS_EJEMPLOS[nombre], icon=":material/science:")
 
     # Cobertura (opcional): los 2 archivos de mosdepth. Los ejemplos traen una simulada
     subidos = st.file_uploader(

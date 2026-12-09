@@ -93,3 +93,19 @@ def test_el_otro_paciente_simulado():
     assert any("paciente_variantes_nuevas.vcf" in encabezado.value for encabezado in prueba.subheader)
     # Este ejemplo no tiene cobertura: se avisa que no se sabe qué quedó sin mirar
     assert any("Sin archivo de cobertura" in aviso.value for aviso in prueba.info)
+
+
+def test_corrida_nanopore_de_bioinformatica():
+    # El VCF real del pipeline de Bioinformática (muestra sin CD3): todo artefacto,
+    # el control de calidad debe frenarlo y no debe salir ninguna variante Alta
+    prueba = AppTest.from_file(APP, default_timeout=120)
+    prueba.run()
+    prueba.selectbox(key="reporte_ejemplo").select_index(3)
+    prueba.run()
+    assert not prueba.exception, [error.value for error in prueba.exception]
+    assert not prueba.error, [error.value for error in prueba.error]
+    assert any("nanopore_bioinformatica_sin_CD3.vcf" in encabezado.value for encabezado in prueba.subheader)
+    assert any("sin significado biológico" in aviso.value for aviso in prueba.warning)
+    assert prueba.metric[0].value == "626"   # 624 filas, 2 multialélicas separadas
+    assert prueba.metric[1].value == "33"    # solo 33 pasan la calidad (QUAL ≥ 20)
+    assert prueba.metric[3].value == "0"     # ninguna de prioridad Alta

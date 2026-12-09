@@ -3,7 +3,7 @@
 Herramienta para identificar y caracterizar variantes en los genes **CD3D, CD3E, CD3G y CD247** (subunidades CD3δ, CD3ε, CD3γ y CD3ζ del complejo TCR-CD3) y relacionarlas con patologías inmunológicas reportadas.
 
 Proyecto de la materia *Fundamentos de Programación para Ciencias Biológicas*.
-Autores: Santiago Matta Muñoz (Programación), María José Oquendo Chavarría (Bioinformática).
+Autores: Santiago Matta Muñoz (Programación), María José Oquendo Chavarría e Isabella Zarama (Bioinformática).
 
 > Herramienta con fines informativos y de apoyo al análisis bioinformático. No sustituye una evaluación ni un diagnóstico clínico.
 
@@ -40,7 +40,7 @@ se prueba con un paciente simulado (`datos/ejemplos/paciente_prueba.vcf`).
 | | `interfaz/ver_proteinas.py` | Regiones funcionales en barras |
 | | `interfaz/ver_estructura.py` | Modelo de AlphaFold coloreado por confianza o por región |
 | | `interfaz/ver_poblaciones.py` | Portadores por gen y población (gnomAD) |
-| Pruebas | `pruebas/` | 298 pruebas automáticas con pytest (también de la interfaz), incluida una validación ciega de la prioridad con las patogénicas y benignas de ClinVar |
+| Pruebas | `pruebas/` | 307 pruebas automáticas con pytest (también de la interfaz), incluida una validación ciega de la prioridad con las patogénicas y benignas de ClinVar |
 
 ## Resultados principales (ClinVar, noviembre de 2026)
 
@@ -115,9 +115,42 @@ pytest pruebas/
 
 `python analisis/conservacion.py descargar` vuelve a bajar los ortólogos de UniProt; solo hace falta si cambia `ortologos.csv`.
 
+## Corrida de Nanopore de Bioinformática
+
+El pipeline (NanoPlot → filtro Q10 → minimap2 → Clair3 2.0.6 → bcftools → VEP) se corrió de punta a punta el 6 de diciembre. Su VCF está en la app como ejemplo (**Corrida Nanopore real de Bioinformática**), pero **no tiene significado biológico**:
+
+- Las lecturas son de una demostración de Oxford Nanopore que no cubre los genes CD3.
+- Se mapearon contra una referencia con solo los 4 genes, así que minimap2 forzó ahí lecturas de otras partes del genoma.
+
+Resultado: 624 variantes, con 4–6 por kb (lo normal es ~1), 53 % homocigotas y ninguna de las que caen en los genes presente en gnomAD. La app deja 593 en No evaluable y ninguna en prioridad Alta.
+
+La corrida reconstruida y la propuesta para repetirla bien (GRCh38 completo, muestra HG002 de Genome in a Bottle, filtros justificados con sus variantes verdaderas) están en [`documentos/pipeline_nanopore.md`](documentos/pipeline_nanopore.md).
+
+## Validación cruzada con Bioinformática
+
+Las dos partes calcularon algunas cosas por separado y se compararon:
+
+| Análisis | Coincidencia |
+|---|---|
+| BLOSUM62 de las 234 VUS missense | 234 de 234 |
+| Grantham | 200 iguales y 34 con ±1 (Bioinformática usa la tabla publicada; la app, la fórmula) |
+| Ubicación respecto al *splicing* con los exones MANE (68 patogénicas + 500 benignas) | 501 de 568; las demás, por la ventana más ancha de Bioinformática (+3..+8 / −3..−8 contra +3..+6 / −3) |
+| Conservación en mamíferos | Las 113 VUS conservadas en sus 6 mamíferos están conservadas en los 3 de la app. Con pollo, rana y fugu solo quedan 26: las especies lejanas son las que separan |
+| Coordenadas del VCF de Nanopore | Las 624 REF coinciden con GRCh38 |
+
+## Limitaciones
+
+1. **La entrada es un VCF.** El paso de FASTQ a VCF existe (ver arriba), pero todavía no se ha corrido con una muestra que cubra los 4 genes. La herramienta se probó con pacientes simulados.
+2. **Filtros provisionales.** QUAL ≥ 20, DP ≥ 10 y cobertura ≥ 10× en el 95 % del exón no están validados para Nanopore, cuyo error típico son las inserciones y deleciones en homopolímeros. Además, Clair3 calcula el QUAL en su propia escala.
+3. **Pocas missense patogénicas.** Solo hay 3 en los 4 genes, así que la parte missense no se puede validar con CD3. El Random Forest se entrenó con otros genes (ROC-AUC 0,79) y no conoce la función del ITAM.
+4. **ACMG parcial.** Faltan las evidencias que requieren datos funcionales o familiares (PS3, PP1, PM3), y la región de *splicing* +3..+6 no usa un predictor como SpliceAI.
+5. **Poblaciones.** Los grupos de gnomAD son de ancestría genética, no nacionalidades. La muestra latinoamericana es pequeña, y parte de la frecuencia de CD3G podría ser un artefacto de secuenciación. Solo aplica a enfermedades monogénicas recesivas, no a riesgo poligénico.
+6. **Estructura.** AlphaFold modela cada proteína sola; la cola con los ITAM es desordenada y no se interpreta por su forma.
+7. **Privacidad.** La opción de VEP envía coordenadas a Ensembl: solo para datos simulados o públicos. Con pacientes reales habría que usar VEP local.
+
 ## Pendiente
 
-- **Bioinformática:** pipeline de Nanopore (NanoPlot/chopper → minimap2 → Clair3 o bcftools), cobertura con mosdepth (el reporte ya la lee), justificación de los filtros de calidad y de cobertura para Nanopore.
+- **Bioinformática:** correr `pipeline_nanopore.sh` con HG002 contra GRCh38 completo, y justificar los filtros de calidad y de cobertura comparando con sus variantes verdaderas.
 - **Programación:**
   - VEP local (sin enviar datos afuera) para pacientes reales.
 - **Capa de riesgo:** pLDDT de AlphaFold y conservación en el Random Forest; confirmar con el profesor el alcance de lo demográfico.
