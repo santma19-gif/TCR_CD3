@@ -6,7 +6,7 @@ Contexto para Claude Code. Léelo completo al empezar cada sesión.
 
 Herramienta en Python para **identificar y caracterizar variantes en CD3D, CD3E, CD3G y CD247** (las subunidades CD3δ, CD3ε, CD3γ y CD3ζ del complejo TCR-CD3) y relacionarlas con patologías inmunológicas reportadas. Es el proyecto de la materia *Fundamentos de Programación para Ciencias Biológicas*.
 
-- **Equipo:** Santiago Matta Muñoz (Programación, dueño del repositorio) y María José Oquendo Chavarría (Bioinformática). Hay al menos otra compañera que hizo el análisis de VUS (ver "Trabajo de las compañeras").
+- **Equipo:** Santiago Matta Muñoz (Programación, dueño del repositorio) y María José Oquendo Chavarría (Bioinformática). Isabella Zarama (GitHub `isazar2005`, Bioinformática) hizo el análisis de VUS y la primera corrida del pipeline Nanopore (ver "Trabajo de las compañeras").
 - **Repositorio:** https://github.com/santma19-gif/TCR_CD3 (público, licencia MIT). Por ahora solo trabaja Santiago, directo en `main`.
 - **Aviso obligatorio en todo reporte:** la herramienta es informativa y de apoyo al análisis bioinformático; no sustituye una evaluación ni un diagnóstico clínico.
 
@@ -87,6 +87,7 @@ streamlit run interfaz/app.py              # app principal: una sola página con
 | `datos/clinvar/` | `variant_summary.txt.gz` (ignorado por git). `clinvar_CD3E.tsv` es una exportación vieja que ya no usa nadie |
 | `resultados/` | Salidas generadas (ignorado por git) |
 | `documentos/Bitacora.md` | Bitácora de octubre (la bitácora completa está en el proyecto de Claude.ai) |
+| `documentos/pipeline_nanopore.md` | Pipeline Nanopore → VCF: la corrida del 6 de diciembre reconstruida con encabezados y logs, y la propuesta con GRCh38 completo y HG002 (plantilla `Proyecto_Bioinfo/.../proyecto_TCR_CD3/scripts/pipeline_nanopore.sh`) |
 
 ## Convenciones (no romperlas)
 
@@ -196,6 +197,14 @@ Archivos de Bioinformática en `Proyecto_Bioinfo/Carpetas_Datos_Generados/Proyec
 
 Comprobado: las 329 intrónicas de una base coinciden en ±k con la HGVS y las 482 codificantes caen en un exón. **Para avisarles:** el script pone aceptor antes del exón 1 y donador después del último (ahí no hay splicing); afecta a CD3E c.-112G>A (promotor, sale `region_splicing`).
 
+### Fork de isazar2005 y resultados de Drive (8 y 9 de diciembre; rama `bioinfo-isazar`)
+
+Commits `9b48396` (autora isazar2005: BED de los 4 genes, referencia GRCh38 recortada `referencia/CD3/` con `.fai` y `.mmi`, 6 scripts) y `af2fa9f` (BED corregido a base 0: venía del encabezado 1-based de NCBI; README con las 8 variantes de ClinVar fuera del BED, 3 VUS; `BASE` relativa en `analizar_conservacion_7especies.py`). Los 17 `.txt` y 7 scripts del fork que ya estaban idénticos no se trajeron. Sus resultados de Drive están en `.../proyecto_TCR_CD3/resultados/` (git los ignora) y la verificación en `.../proyecto_TCR_CD3/LEEME_datos_drive.md`:
+- **Las 624 variantes de Nanopore son artefactos:** muestra de demo de `wf-cas9` (chr19/chr22, sin CD3; run_id no verificado sin los FASTQ) mapeada contra la referencia recortada de 144 kb. 58,7 % primarias mapeadas y 16 755 secundarios, 3,6–5,7 variantes/kb, 53 % homocigotas, QUAL mediana 14, 0 de 423 en gnomAD, ninguna codificante. La conversión de coordenadas es correcta (624 REF = GRCh38) y `reporte.py` lee el VCF: 593 No evaluable, 22 Baja, 11 fuera de los genes.
+- **Reproducibilidad:** BLOSUM62, Grantham, regiones, conservación 7 especies, integración, ITAM y conversión se reproducen byte a byte. Sin script: el filtro de las 65 VUS en ITAM, NanoPlot/filtro/minimap2 y las 16 tablas de VEP/ClinVar (con una fila perdida en `tabla_VEP_clave.tsv` y columnas corridas en `tabla_final_variantes_CD3.tsv`).
+- **Conservación 7 especies** = humano + 6 mamíferos (vaca, cerdo, macaco, perro, rata, ratón). Sus 113 "7/7" son todas 3/3 en nuestros mamíferos, pero 87 cambian en pollo/rana/fugu (con nuestra regla, 26 conservadas). Recomendación: la app sigue con `conservacion.py`; la suya es validación cruzada. Su BLOSUM62 coincide 234/234 y su Grantham (tabla publicada) 200 iguales y 34 con ±1.
+- **Pipeline propuesto:** `documentos/pipeline_nanopore.md` y `scripts/pipeline_nanopore.sh` (plantilla sin correr): GRCh38 *no_alt* completo, región ± 1000 pb (cubre las 8 de ClinVar), Clair3 con el modelo de la química y `--enable_phasing`, `bcftools norm`, mosdepth, y filtros justificados con las variantes verdaderas de HG002.
+
 ### Carpeta `Proyecto_Bioinfo/` (agregada el 30 de noviembre; trabajo de las compañeras)
 
 Copiada tal cual; **todavía no está integrada** al resto del repositorio (tiene su propia estructura y nombres).
@@ -280,9 +289,13 @@ Para la auditoría: revisar si los scripts corren, de qué archivos dependen (ru
 - [x] *(6 de diciembre.)* BED (y TSV) de exones MANE de los 4 genes.
 - [ ] Arreglos pendientes de María José, sin cambios: `variantes_VUS_GRCh38.tsv`, `comparacion_tres_clases_variantes.tsv` y `fenotipos_por_variante.tsv` (los necesita `consolidar_entrega_bioinformatica.py`), y la línea `PY` suelta al final de `mapear_variantes_regiones.py`.
 - [ ] Nuevo, para avisarles: `clasificar_splicing_mane_1.py` marca aceptor antes del exón 1 y donador después del último (CD3E c.-112G>A).
-- [ ] Datos públicos de Nanopore de humano (genoma). Candidato para validar: HG002 de Genome in a Bottle.
+- [x] *(6 de diciembre, isazar2005.)* Primera corrida de punta a punta (NanoPlot → minimap2 → Clair3 → bcftools → VEP), pero con una muestra sin CD3 (demo de `wf-cas9`) y contra la referencia recortada: 624 artefactos (verificado el 9 de diciembre, ver `LEEME_datos_drive.md`).
+- [ ] Datos públicos de Nanopore de humano (genoma). Candidato para validar: HG002 de Genome in a Bottle (tiene variantes verdaderas para medir sensibilidad y precisión).
+- [ ] Correr `pipeline_nanopore.sh` (plantilla) con HG002 contra GRCh38 *no_alt* completo; hace falta el genoma completo (el de Drive, 60 MB, está incompleto) y el modelo de Clair3 de la química de la muestra.
+- [ ] Registrar como scripts lo que se hizo a mano: el filtro de las 65 VUS en ITAM y las tablas de VEP/ClinVar (corregir la fila perdida y las columnas corridas).
+- [ ] VEP: `--cache --offline --check_existing` en vez de `--database`.
 - [ ] Pipeline: NanoPlot/chopper → minimap2 → samtools (BED) → Clair3 o bcftools → VCF; cobertura con `mosdepth --by exones_MANE_GRCh38.bed --thresholds 10,20,30` (`reporte.py --cobertura` ya la lee) y justificar los umbrales 10× / 95 %.
-- [ ] Documentar los filtros del llamado de variantes.
+- [ ] Documentar los filtros del llamado de variantes (borrador en `documentos/pipeline_nanopore.md`; justificarlos con HG002).
 - [ ] Unificar los ambientes `tcrcd3` y `bioinfo` en `environment.yml` (`mafft` ya está; fijar versiones).
 - [ ] Entregar el VCF normalizado (`bcftools norm -m -any -f GRCh38.fa`; `reporte.py` lo exige) y justificar los filtros QUAL/DP para Nanopore (hoy QUAL ≥ 20 y DP ≥ 10 sin justificación; los errores típicos de Nanopore son indels en homopolímeros).
 
